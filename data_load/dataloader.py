@@ -45,16 +45,17 @@ class DataLoader:
     def load(self, flag):
         data = pd.DataFrame()
 
-        for file in os.listdir(self.price_dir):
+        for file in os.listdir(self.price_dir)[-1:]:
             price_path = os.path.join(self.price_dir, file)
             ordered_price_data = np.flip(np.genfromtxt(price_path, dtype=str, skip_header=False), 0)
-            ticker = file[:-4]
+            ticker = file[:-4]  # 去除文件扩展名
 
             tes_idx = round(len(ordered_price_data) * 0.8)
             end_idx = len(ordered_price_data)
 
             if flag == "train":
                 data_range = range(tes_idx)
+                data_range = range(2)
             else:
                 data_range = range(tes_idx, end_idx)
 

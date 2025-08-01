@@ -1,4 +1,5 @@
 import openai
+from openai import OpenAI
 from tenacity import (
     retry,
     stop_after_attempt, # type: ignore
@@ -10,12 +11,17 @@ import torch
 
 class OpenAILLM:
     def __init__(self):
-        self.model = "gpt-3.5-turbo-16k"
+        # self.model = "gpt-3.5-turbo-16k
+        self.model="qwen3-235b-a22b"
+        self.client = OpenAI(
+        base_url="https://cloud.infini-ai.com/maas/v1",
+        api_key="sk-or6b6qnipgpidxix"
+        )
 
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(6))
     def __call__(self, prompt):
         messages = [{"role": "user", "content": prompt}]
-        completion = openai.chat.completions.create(model=self.model, messages=messages)
+        completion = self.client.chat.completions.create(model=self.model, messages=messages)
         response = completion.choices[0].message.content
         return response
 

@@ -1,9 +1,9 @@
 from peft import (
-    prepare_model_for_int8_training,
+    prepare_model_for_kbit_training,
     LoraConfig,
     get_peft_model,
     get_peft_model_state_dict,
-    set_peft_model_state_dict,
+    set_peft_model_state_dict, prepare_model_for_int8_training,
 )
 from transformers import LlamaForCausalLM, LlamaTokenizer
 import os
@@ -16,8 +16,9 @@ import transformers
 import argparse
 import warnings
 
-from datasets import load_dataset
 from predict_module import sft_dataloader
+from datasets1.load_dataset import load_dataset
+import random
 
 def supervised_finetune(args):
     MICRO_BATCH_SIZE = 4
@@ -68,11 +69,15 @@ def supervised_finetune(args):
     tokenizer.pad_token_id = 0  # unk. we want this to be different from the eos token
     # tokenizer.padding_side = "left"  # Allow batched inference
 
-    data = load_dataset("json", data_files=DATA_PATH)
-    val_set_size = VAL_PCT * len(data)
+    data = load_dataset(DATA_PATH)
+    all_data = data['train']
+    random.shuffle(all_data)
+    val_set_size = int(VAL_PCT * len(all_data))
+    train_data = all_data[val_set_size:]
+    val_data = all_data[:val_set_size]
 
     now_max_steps = max(
-        (len(data["train"]) - val_set_size) // BATCH_SIZE * EPOCHS, EPOCHS)
+        len(train_data) // BATCH_SIZE * EPOCHS, EPOCHS)
     if args.resume_from_supervised_checkpoint:
         # Check the available weights and load them
         checkpoint_name = os.path.join(
@@ -122,13 +127,13 @@ def supervised_finetune(args):
 
 
     dataloader = sft_dataloader.SFTDataLoader(
-        data, CUTOFF_LEN, val_set_size, tokenizer)
-    train_data, val_data = dataloader.load_data()
+        {"train": train_data, "validation": val_data}, CUTOFF_LEN, tokenizer)
+    train_dataset, val_dataset = dataloader.load_data()
 
     trainer = transformers.Trainer(
         model=model,
-        train_dataset=train_data,
-        eval_dataset=val_data,
+        train_dataset=train_dataset,
+        eval_dataset=val_dataset,
         args=transformers.TrainingArguments(
             per_device_train_batch_size=MICRO_BATCH_SIZE,
             gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,
