@@ -6,7 +6,7 @@ import evaluate
 import numpy as np
 import torch
 import torch.nn as nn
-from datasets1 import load_dataset
+from datasets import load_dataset
 from peft import LoraConfig, TaskType, get_peft_model, prepare_model_for_int8_training
 from transformers import (
     AutoConfig,

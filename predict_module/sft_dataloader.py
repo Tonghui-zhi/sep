@@ -1,4 +1,4 @@
-from datasets1 import load_dataset
+from datasets import load_dataset
 
 
 class SFTDataLoader(object):
